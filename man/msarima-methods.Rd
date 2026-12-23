@@ -21,9 +21,9 @@
 
 \method{coef}{msarima}(object, ...)
 
-\method{fitted}{msarima}(object, ...)
+\method{fitted}{msarima}(object, backcast = TRUE, ...)
 
-\method{residuals}{msarima}(object, ...)
+\method{residuals}{msarima}(object, backcast = TRUE, ...)
 
 \method{logLik}{msarima}(object, ...)
 
@@ -39,6 +39,10 @@
 \item{digits}{Number of digits to display. Default is 4.}
 
 \item{signif.stars}{Logical; if \code{TRUE}, significance stars are printed. Default is \code{TRUE}.}
+
+\item{backcast}{Logical, for \code{fitted} and \code{residuals}. If \code{FALSE}, the
+first \code{d + sum(D * S)} values, obtained by backcasting (see
+\code{\link{msarima}}), are set to \code{NA}. Default is \code{TRUE}.}
 }
 \value{
 \describe{

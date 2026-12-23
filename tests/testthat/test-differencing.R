@@ -70,7 +70,7 @@ test_that("non-seasonal and seasonal differencing combine correctly", {
   )
 })
 
-test_that("residuals and fitted are NA-padded and aligned with the input", {
+test_that("residuals and fitted cover the whole series", {
   y <- sim_int()
   fit <- msarima(
     y,
@@ -80,21 +80,29 @@ test_that("residuals and fitted are NA-padded and aligned with the input", {
   )
   n_diff <- 1 + 4 # d + sum(D * S)
 
-  expect_length(as.numeric(residuals(fit)), length(y))
-  expect_length(as.numeric(fitted(fit)), length(y))
-  expect_equal(sum(is.na(residuals(fit))), n_diff)
-  expect_equal(sum(is.na(fitted(fit))), n_diff)
-  expect_true(all(is.na(as.numeric(residuals(fit))[1:n_diff])))
-
   expect_equal(fit$nobs, length(y))
   expect_equal(fit$n.used, length(y) - n_diff)
+  expect_equal(as.numeric(fitted(fit)) + as.numeric(residuals(fit)), y)
 
-  # fitted values are on the scale of the original series
-  keep <- (n_diff + 1):length(y)
-  expect_equal(
-    as.numeric(fitted(fit))[keep] + as.numeric(residuals(fit))[keep],
-    y[keep]
-  )
+  # backcast = FALSE: NA for the observations lost to differencing
+  lost <- seq_along(y) <= n_diff
+  expect_equal(as.vector(is.na(residuals(fit, backcast = FALSE))), lost)
+  expect_equal(as.vector(is.na(fitted(fit, backcast = FALSE))), lost)
+})
+
+test_that("backcast residuals are the expected innovations given the sample", {
+  # E[e_1 | w_2, ..., w_n] from the MA(infinity) form of w_t = y_t - y_{t-1}
+  y <- sim_int()
+  phi <- 0.5
+  theta <- 0.3
+  fit <- msarima(y, order = c(1, 1, 1), fixed = c(phi, theta, NA))
+  w <- diff(y)
+  n <- length(w)
+  psi <- ARMAtoMA(phi, theta, n)
+  gamma <- ARMAacf(phi, theta, n - 1) * (1 + (phi + theta)^2 / (1 - phi^2))
+  e1 <- sum(psi * solve(toeplitz(unname(gamma)), w))
+
+  expect_equal(as.numeric(residuals(fit))[1], e1, tolerance = 1e-6)
 })
 
 test_that("no differencing leaves residuals unpadded", {
@@ -122,7 +130,7 @@ test_that("the start-up transient does not dominate the residuals", {
     seasonal = list(c(0, 1, 1)),
     seasonal.period = 4
   )
-  r <- as.numeric(residuals(fit))
+  r <- as.numeric(residuals(fit, backcast = FALSE))
   r <- r[!is.na(r)]
 
   expect_lt(sd(r[1:20]) / sd(r), 2)

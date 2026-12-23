@@ -67,7 +67,8 @@ sacf <- function(
     if (is.null(season)) {
       season <- x$seasonal.period
     }
-    x <- x$residuals
+    # backcast residuals are not innovations: estimation sample only
+    x <- residuals(x, backcast = FALSE)
   } else if (is.null(season)) {
     season <- if (inherits(x, "msts")) {
       attr(x, "msts")

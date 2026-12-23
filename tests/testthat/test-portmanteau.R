@@ -69,17 +69,15 @@ test_that("season and npar are picked up from a fitted msarima object", {
   expect_equal(out$data.name, fit$series)
 })
 
-test_that("msarima residuals with leading NAs (differencing) are handled", {
+test_that("backcast residuals are left out of the test", {
   y <- sim_sint(n = 200, s = 4)
   fit <- msarima(y, order = c(0, 0, 0), seasonal = list(c(0, 1, 1)),
                  seasonal.period = 4)
-  expect_true(anyNA(fit$residuals))
 
   out <- msportmanteau(fit, nlag = 3)
-  n_clean <- length(na.contiguous(as.numeric(fit$residuals)))
-  expect_lt(max(out$lag), n_clean)
-  expect_false(is.na(out$statistic))
-  expect_false(is.na(out$p.value))
+  ref <- msportmanteau(as.numeric(residuals(fit))[-(1:4)], season = 4,
+                       nlag = 3, npar = 1)
+  expect_equal(out$statistic, ref$statistic)
 })
 
 test_that("empty season errors", {

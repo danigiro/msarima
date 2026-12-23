@@ -73,10 +73,9 @@ parameters are \code{NA}.}
 \item{aicc}{Corrected Akaike Information Criterion.}
 \item{sigma2}{Estimated innovation variance.}
 \item{x}{The original time series.}
-\item{fitted}{One-step-ahead fitted values, on the scale of the original series.}
+\item{fitted}{Fitted values, on the scale of the original series.}
 \item{residuals}{Model residuals. Together with \code{fitted}, the first
-\code{d + sum(D * S)} values are \code{NA}, since differencing leaves no
-observations to predict for them.}
+\code{d + sum(D * S)} values are obtained by backcasting (see Details).}
 \item{method}{Character string describing the fitted model, e.g.
 \code{"mSARIMA(1,0,0)(1,0,0)[4]"}.}
 \item{series}{Name of the series.}
@@ -97,11 +96,13 @@ recursively and the resulting Gaussian log-likelihood is maximised numerically w
 \code{\link[stats]{optim}}, using the BFGS algorithm.
 
 When \code{d} or any \code{D} is non-zero, the series is differenced before estimation
-and the ARMA part is estimated on the differenced data. The first
-\code{d + sum(D * S)} observations are therefore not used, which is why the residuals
-and the fitted values start with as many \code{NA} values: these observations have
-no differenced value to predict, so no residual is defined for them under the
-conditional likelihood.
+and the ARMA part is estimated on the differenced data, so the first
+\code{d + sum(D * S)} observations do not enter the likelihood. Their residuals and
+fitted values are obtained by backcasting (Box and Jenkins, 1970): the fitted model
+is run on the reversed series to predict the values before the start of the sample.
+They depend on later observations, so they are not one-step-ahead prediction errors:
+use \code{residuals(fit, backcast = FALSE)} to set them to \code{NA}, for instance
+before \code{\link[forecast]{checkresiduals}}.
 
 Standard errors are computed from the inverse of the observed information matrix
 (negative Hessian). If the Hessian is singular, a warning is issued and the standard
@@ -141,7 +142,7 @@ fit_msts <- msarima(y_msts, order = c(1, 0, 0),
 fit_diff <- msarima(cumsum(y), order = c(1, 1, 0),
                     seasonal = list(c(0, 0, 1)),
                     seasonal.period = 4)
-head(residuals(fit_diff))  # the first residual is NA
+head(residuals(fit_diff))  # the first residual is backcast
 
 # Example 4: fixing parameters
 # Note: the length of 'fixed' must match AR + SAR + MA + SMA + sigma
@@ -151,4 +152,8 @@ fit_fixed <- msarima(y, order = c(1, 0, 0),
                      fixed = c(0.5, NA, NA, NA))
 AIC(fit); AIC(fit_fixed)
 
+}
+\references{
+Box, G. E. P. and Jenkins, G. M. (1970). \emph{Time Series Analysis: Forecasting and
+Control}. Holden-Day, San Francisco.
 }

@@ -100,10 +100,13 @@ summary(fit)
 
 `coef()`, `fitted()`, `residuals()`, `logLik()`, `AIC()` and `BIC()` are all
 available and behave as usual. When the model contains differencing the series is
-differenced before estimation, so the first $d + \sum_k D_k S_k$ residuals are `NA`:
+differenced before estimation, so the first $d + \sum_k D_k S_k$ observations do
+not enter the likelihood. Their residuals and fitted values are obtained by
+backcasting, and `backcast = FALSE` sets them to `NA`:
 
 ```{r nused}
-c(nobs = fit$nobs, n.used = fit$n.used, leading_NA = sum(is.na(residuals(fit))))
+c(nobs = fit$nobs, n.used = fit$n.used,
+  backcast = sum(is.na(residuals(fit, backcast = FALSE))))
 ```
 
 Parameters can be held fixed by supplying `fixed` with one entry per parameter and
@@ -120,8 +123,8 @@ c(free = AIC(fit), fixed = AIC(fit_fixed))
 
 ## Checking the residuals
 
-Passing the fitted model to `sacf()` uses the residuals and the seasonal periods of
-the model, so no argument is needed. What is left at the seasonal lags is what the
+Passing the fitted model to `sacf()` uses the residuals of the estimation sample
+and the seasonal periods of the model, so no argument is needed. What is left at the seasonal lags is what the
 model has failed to capture:
 
 ```{r resid, fig.height = 3.5, fig.alt = "Correlogram of the residuals up to lag 200. The spikes are much smaller than before and mostly inside the confidence band."}

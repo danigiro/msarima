@@ -6,6 +6,9 @@
 #' @param x,object An object of class \code{"msarima"}.
 #' @param digits Number of digits to display. Default is 4.
 #' @param signif.stars Logical; if \code{TRUE}, significance stars are printed. Default is \code{TRUE}.
+#' @param backcast Logical, for \code{fitted} and \code{residuals}. If \code{FALSE}, the
+#'   first \code{d + sum(D * S)} values, obtained by backcasting (see
+#'   \code{\link{msarima}}), are set to \code{NA}. Default is \code{TRUE}.
 #' @param ... Additional arguments (currently not used).
 #'
 #' @details
@@ -211,15 +214,25 @@ coef.msarima <- function(object, ...) {
 #' @rdname msarima-methods
 #' @method fitted msarima
 #' @export
-fitted.msarima <- function(object, ...) {
-  return(object$fitted)
+fitted.msarima <- function(object, backcast = TRUE, ...) {
+  drop_backcast(object$fitted, object, backcast)
 }
 
 #' @rdname msarima-methods
 #' @method residuals msarima
 #' @export
-residuals.msarima <- function(object, ...) {
-  return(object$residuals)
+residuals.msarima <- function(object, backcast = TRUE, ...) {
+  drop_backcast(object$residuals, object, backcast)
+}
+
+#' NA on the first d + sum(D * S) values, unless backcast = TRUE
+#' @noRd
+drop_backcast <- function(x, object, backcast) {
+  n_back <- object$nobs - object$n.used
+  if (!isTRUE(backcast) && n_back > 0) {
+    x[seq_len(n_back)] <- NA
+  }
+  x
 }
 
 #' @rdname msarima-methods
