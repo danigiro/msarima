@@ -10,7 +10,7 @@ bibentry(
   ),
   year    = if (is.null(meta$`Date/Publication`)) format(Sys.Date(), "%Y") else substr(meta$`Date/Publication`, 1, 4),
   note    = sprintf("R package version %s", meta$Version),
-  url     = "https://github.com/danigiro/msarima"
+  url     = "https://CRAN.R-project.org/package=msarima"
 )
 
 bibentry(
